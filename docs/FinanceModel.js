@@ -2,14 +2,37 @@
 // MODEL — dados, regras de negócio e persistência (localStorage)
 // ============================================================
 
-const DIARIA = 50;                  // valor de cada dia trabalhado (em reais)
 const STORAGE_KEY = 'pai_controle'; // mesma chave de sempre: os dados antigos continuam valendo
+const MAX_IMAGENS = 5;              // limite de imagens da galeria
 
 const pad = n => String(n).padStart(2, '0');
-const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;   // AAAA-MM-DD
+const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;                               // AAAA-MM-DD
+const IMAGEM_VALIDA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+// Personalização: tudo o que cada pessoa pode ajustar no site
+function configPadrao() {
+  return {
+    titulo: 'Controle Financeiro',
+    subtitulo: 'Controle de diárias, entradas e saídas.',
+    diaria: 50,     // valor de cada dia trabalhado (em reais)
+    imagens: []     // imagens escolhidas pela pessoa (ficam guardadas só no navegador)
+  };
+}
 
 function estadoPadrao() {
-  return { diasAntigos: 0, datas: [], transacoes: [] };
+  return { diasAntigos: 0, datas: [], transacoes: [], config: configPadrao() };
+}
+
+// Texto limpo: se não for texto, devolve o valor padrão; senão tira espaços das pontas e corta no tamanho máximo
+function limparTexto(valor, padrao, max) {
+  if (typeof valor !== 'string') return padrao;
+  return valor.trim().slice(0, max);
+}
+
+// Valor da diária: precisa ser um número entre 0 e 1.000.000, com no máximo 2 casas decimais
+function limparDiaria(valor, padrao) {
+  if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > 1000000) return padrao;
+  return Math.round(valor * 100) / 100;
 }
 
 // Lê o localStorage com segurança: se estiver vazio, corrompido ou bloqueado, começa do zero
@@ -32,7 +55,20 @@ function carregarEstado() {
       ? s.transacoes.filter(t => t && (t.tipo === 'entrada' || t.tipo === 'saida') && Number.isFinite(t.valor))
       : [];
 
-    return { diasAntigos: antigos > 0 ? antigos : 0, datas, transacoes };
+    // Dados antigos não têm "config": nesse caso entram os valores padrão
+    // (a diária continua R$ 50, então o saldo de quem já usava não muda).
+    const padrao = configPadrao();
+    const c = (s.config && typeof s.config === 'object') ? s.config : {};
+    const config = {
+      titulo: limparTexto(c.titulo, padrao.titulo, 40) || padrao.titulo,
+      subtitulo: limparTexto(c.subtitulo, padrao.subtitulo, 80),
+      diaria: limparDiaria(c.diaria, padrao.diaria),
+      imagens: Array.isArray(c.imagens)
+        ? c.imagens.filter(i => typeof i === 'string' && IMAGEM_VALIDA.test(i)).slice(0, MAX_IMAGENS)
+        : []
+    };
+
+    return { diasAntigos: antigos > 0 ? antigos : 0, datas, transacoes, config };
   } catch (e) {
     return estadoPadrao();
   }
@@ -50,6 +86,42 @@ const FinanceModel = {
     } catch (e) {
       return false;
     }
+  },
+
+  // ---------- Personalização ----------
+
+  getConfig() { return this.state.config; },
+
+  getDiaria() { return this.state.config.diaria; },
+
+  // Atualiza título, subtítulo e/ou diária. Valores inválidos são ignorados (fica o valor anterior).
+  // Retorna false se não conseguiu salvar no navegador.
+  atualizarConfig(novo) {
+    const c = this.state.config;
+    if ('titulo' in novo) c.titulo = limparTexto(novo.titulo, c.titulo, 40) || configPadrao().titulo;
+    if ('subtitulo' in novo) c.subtitulo = limparTexto(novo.subtitulo, c.subtitulo, 80);
+    if ('diaria' in novo) c.diaria = limparDiaria(novo.diaria, c.diaria);
+    return this.salvar();
+  },
+
+  getImagens() { return this.state.config.imagens; },
+
+  // Retorna 'ok', 'limite' (já tem o máximo), 'invalida' ou 'cheio' (sem espaço no navegador)
+  adicionarImagem(dataUrl) {
+    const imagens = this.state.config.imagens;
+    if (imagens.length >= MAX_IMAGENS) return 'limite';
+    if (typeof dataUrl !== 'string' || !IMAGEM_VALIDA.test(dataUrl)) return 'invalida';
+    imagens.push(dataUrl);
+    if (!this.salvar()) {
+      imagens.pop();
+      return 'cheio';
+    }
+    return 'ok';
+  },
+
+  removerImagem(index) {
+    this.state.config.imagens.splice(index, 1);
+    this.salvar();
   },
 
   // ---------- Datas (sempre no fuso local, formato AAAA-MM-DD) ----------
@@ -112,15 +184,18 @@ const FinanceModel = {
 
   getTransacoes() { return this.state.transacoes; },
 
+  // Apaga dias e movimentações, mas mantém a personalização (título, diária e imagens)
   zerarTudo() {
+    const config = this.state.config;
     this.state = estadoPadrao();
+    this.state.config = config;
     this.salvar();
   },
 
   // ---------- Cálculos financeiros ----------
 
   calcSaldo() {
-    let total = this.getDias() * DIARIA;
+    let total = this.getDias() * this.getDiaria();
     this.state.transacoes.forEach(t => {
       total += t.tipo === 'entrada' ? t.valor : -t.valor;
     });
@@ -128,7 +203,7 @@ const FinanceModel = {
   },
 
   calcEntradas() {
-    let s = this.getDias() * DIARIA;
+    let s = this.getDias() * this.getDiaria();
     this.state.transacoes.forEach(t => { if (t.tipo === 'entrada') s += t.valor; });
     return s;
   },

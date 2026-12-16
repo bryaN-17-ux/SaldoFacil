@@ -16,14 +16,23 @@ const FinanceController = {
     document.getElementById('btn-saida').addEventListener('click', () => this.registrar('saida'));
     document.getElementById('btn-zerar').addEventListener('click', () => this.zerarTudo());
 
+    // Painel "Personalizar"
+    document.getElementById('cfg-titulo').addEventListener('input', (e) => this.salvarConfig({ titulo: e.target.value }));
+    document.getElementById('cfg-subtitulo').addEventListener('input', (e) => this.salvarConfig({ subtitulo: e.target.value }));
+    document.getElementById('cfg-diaria').addEventListener('change', (e) => this.salvarDiaria(e.target));
+    document.getElementById('cfg-imagem').addEventListener('change', (e) => this.adicionarImagens(e.target));
+
     // Renderiza o estado inicial (dados do localStorage já carregados no Model)
+    FinanceView.preencherConfig(FinanceModel.getConfig());
+    FinanceView.renderCabecalho(FinanceModel.getConfig());
+    this.renderImagens();
     this.render();
   },
 
   // Redesenha a tela inteira a partir do estado atual do Model
   render() {
     FinanceView.renderSaldo(FinanceModel.calcSaldo());
-    FinanceView.renderDiasInfo(FinanceModel.getDias(), DIARIA);
+    FinanceView.renderDiasInfo(FinanceModel.getDias(), FinanceModel.getDiaria());
     FinanceView.renderTotais(FinanceModel.calcEntradas(), FinanceModel.calcSaidas());
     FinanceView.renderCalendario(
       this.ano, this.mes,
@@ -33,6 +42,75 @@ const FinanceController = {
     );
     FinanceView.renderHistorico(FinanceModel.getTransacoes(), (i) => this.remover(i));
   },
+
+  // ---------- Personalização ----------
+
+  // Título, subtítulo ou diária: salva e atualiza a tela
+  salvarConfig(parcial) {
+    const salvou = FinanceModel.atualizarConfig(parcial);
+    FinanceView.renderCabecalho(FinanceModel.getConfig());
+    if ('diaria' in parcial) this.render();   // a diária muda o saldo e os totais
+    FinanceView.mostrarMensagemConfig(
+      salvou ? '' : 'Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado.',
+      !salvou
+    );
+  },
+
+  salvarDiaria(input) {
+    const valor = parseFloat(input.value);
+    if (Number.isFinite(valor) && valor >= 0) this.salvarConfig({ diaria: valor });
+    input.value = FinanceModel.getDiaria();   // mostra o valor que ficou valendo (ou volta ao anterior se era inválido)
+  },
+
+  renderImagens() {
+    FinanceView.renderImagens(FinanceModel.getImagens(), MAX_IMAGENS, (i) => this.removerImagem(i));
+  },
+
+  // Escolheu uma ou mais imagens: reduz cada uma e guarda no navegador
+  async adicionarImagens(input) {
+    const arquivos = Array.from(input.files || []);
+    input.value = '';   // permite escolher o mesmo arquivo de novo depois
+
+    let adicionadas = 0;
+    let erro = '';
+    for (const arquivo of arquivos) {
+      if (FinanceModel.getImagens().length >= MAX_IMAGENS) {
+        erro = `Limite de ${MAX_IMAGENS} imagens atingido. Remova uma para adicionar outra.`;
+        break;
+      }
+      try {
+        const dataUrl = await FinanceView.lerImagem(arquivo);
+        const resultado = FinanceModel.adicionarImagem(dataUrl);
+        if (resultado === 'ok') {
+          adicionadas++;
+        } else if (resultado === 'cheio') {
+          erro = 'Não foi possível guardar a imagem: o armazenamento do navegador está cheio.';
+          break;
+        } else if (resultado === 'limite') {
+          erro = `Limite de ${MAX_IMAGENS} imagens atingido. Remova uma para adicionar outra.`;
+          break;
+        } else {
+          erro = `A imagem "${arquivo.name}" não pôde ser usada.`;
+        }
+      } catch (e) {
+        erro = `Não foi possível abrir "${arquivo.name}". Use uma imagem JPG, PNG ou WebP.`;
+      }
+    }
+
+    this.renderImagens();
+    FinanceView.mostrarMensagemConfig(
+      erro || (adicionadas > 0 ? FinanceView.plural(adicionadas, 'imagem adicionada', 'imagens adicionadas') + '.' : ''),
+      !!erro
+    );
+  },
+
+  removerImagem(i) {
+    FinanceModel.removerImagem(i);
+    this.renderImagens();
+    FinanceView.mostrarMensagemConfig('Imagem removida.');
+  },
+
+  // ---------- Calendário ----------
 
   // Clique num dia do calendário: marca ou desmarca o dia trabalhado
   alternarDia(iso) {
@@ -47,6 +125,8 @@ const FinanceController = {
     if (this.mes > 11) { this.mes = 0;  this.ano++; }
     this.render();
   },
+
+  // ---------- Movimentações ----------
 
   registrar(tipo) {
     const desc = FinanceView.getDescricao();
@@ -70,7 +150,7 @@ const FinanceController = {
   },
 
   zerarTudo() {
-    if (!confirm('Tem certeza que quer zerar tudo? Isso apaga todos os dias trabalhados (incluindo os marcados no calendário) e todo o histórico.')) return;
+    if (!confirm('Tem certeza que quer zerar tudo? Isso apaga todos os dias trabalhados (incluindo os marcados no calendário) e todo o histórico. Sua personalização (título, diária e imagens) é mantida.')) return;
     FinanceModel.zerarTudo();
     this.render();
   }

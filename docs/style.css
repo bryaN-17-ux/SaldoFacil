@@ -46,6 +46,15 @@ h1 {
 }
 h1 i { -webkit-text-fill-color: var(--laranja); color: var(--laranja); }
 .subtitulo { font-size: 13px; color: var(--mudo); margin: 4px 0 1.4rem; }
+.subtitulo[hidden] { display: none; }
+
+/* ---------- Galeria de imagens (opcional) ---------- */
+.galeria { display: flex; gap: 8px; margin: 0 0 1rem; overflow-x: auto; padding-bottom: 4px; }
+.galeria[hidden] { display: none; }
+.galeria img {
+  height: 110px; width: auto; flex: none; object-fit: cover;
+  border-radius: 12px; border: 1px solid var(--borda);
+}
 
 /* ---------- Cards de vidro ---------- */
 .saldo-card, .section, .stat-card {
@@ -145,6 +154,46 @@ input:focus { outline: 2px solid var(--ciano); border-color: transparent; }
 .btn-remover:hover { color: var(--vermelho); }
 .vazio { text-align: center; padding: 1rem; font-size: 13px; color: var(--mudo); background: var(--vidro); border-radius: 12px; }
 
+/* ---------- Personalizar ---------- */
+.config { margin-top: 1.5rem; margin-bottom: 0; }
+.config summary {
+  cursor: pointer; font-size: 14px; font-weight: 600; list-style: none;
+  display: flex; align-items: center; gap: 6px;
+}
+.config summary::-webkit-details-marker { display: none; }
+.config summary:focus-visible { outline: 2px solid var(--ciano); outline-offset: 4px; border-radius: 6px; }
+.config[open] summary { margin-bottom: 14px; }
+
+.campo { margin-bottom: 14px; }
+.campo label, .campo .rotulo { display: block; font-size: 12px; color: var(--mudo); margin-bottom: 6px; }
+.campo input[type="text"], .campo input[type="number"] { width: 100%; }
+.campo small { display: block; font-size: 11px; color: var(--mudo); margin-top: 6px; }
+
+.thumbs { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.thumbs:empty { display: none; }
+.thumb { position: relative; }
+.thumb img {
+  display: block; width: 72px; height: 72px; object-fit: cover;
+  border-radius: 10px; border: 1px solid var(--borda);
+}
+.thumb-remover {
+  position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%;
+  border: 1px solid var(--borda); background: var(--noite); color: var(--texto); cursor: pointer;
+  display: grid; place-items: center;
+}
+.thumb-remover:hover { color: var(--vermelho); border-color: var(--vermelho); }
+
+.campo label.btn-arquivo {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 0; padding: 9px 12px;
+  font-size: 13px; font-weight: 600; color: var(--texto);
+  background: rgba(255,255,255,.08); border: 1px solid var(--borda); border-radius: 10px; cursor: pointer;
+}
+.campo label.btn-arquivo:hover { background: rgba(255,255,255,.18); }
+#cfg-imagem:focus-visible + .btn-arquivo { outline: 2px solid var(--ciano); outline-offset: 2px; }
+
+.cfg-msg { min-height: 1.2em; font-size: 12px; color: var(--verde); }
+.cfg-msg.erro { color: var(--vermelho); }
+
 .rodape { margin-top: 1.5rem; text-align: center; }
 .btn-zerar {
   padding: 8px 14px; font-size: 13px; font-family: inherit; color: var(--mudo); background: rgba(255,255,255,.06);
@@ -163,6 +212,7 @@ button:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
   .cal-sem, .cal-grid { gap: 4px; }
   .stat-val { font-size: 17px; }
   .btn-acao { padding: 10px; }
+  .galeria img { height: 90px; }
 }
 @media (prefers-reduced-motion: reduce) {
   body { animation: none; }

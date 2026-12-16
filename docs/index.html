@@ -8,21 +8,23 @@
   <title>Controle Financeiro</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
-  <!-- ?v=3 força o navegador a baixar a versão nova (troque o número quando mudar os arquivos) -->
-  <link rel="stylesheet" href="style.css?v=3" />
+  <!-- ?v=4 força o navegador a baixar a versão nova (troque o número quando mudar os arquivos) -->
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <div class="layout">
     <main class="container">
-      <h1><i class="ti ti-currency-real" aria-hidden="true"></i> Controle Financeiro</h1>
-      <p class="subtitulo">Controle de diárias, entradas e saídas.</p>
+      <h1><i class="ti ti-currency-real" aria-hidden="true"></i> <span id="titulo-texto">Controle Financeiro</span></h1>
+      <p class="subtitulo" id="subtitulo">Controle de diárias, entradas e saídas.</p>
       <noscript><p class="subtitulo">Ative o JavaScript do navegador para usar o controle.</p></noscript>
+
+      <div class="galeria" id="galeria" hidden></div>
 
       <div class="saldo-card">
         <div>
           <div class="saldo-label"><i class="ti ti-wallet" aria-hidden="true"></i> Saldo atual</div>
           <div class="saldo-valor positivo" id="saldo-display" aria-live="polite">R$ 0,00</div>
-          <div class="dias-info" id="dias-info">0 dias trabalhados · R$ 50,00/dia</div>
+          <div class="dias-info" id="dias-info">0 dias trabalhados</div>
         </div>
         <div class="dias-badge" title="Total de dias trabalhados"><span id="dias-total">0</span><small>dias</small></div>
       </div>
@@ -71,15 +73,41 @@
       <div class="historico-title"><i class="ti ti-list" aria-hidden="true"></i> Histórico</div>
       <ul class="historico-list" id="historico"></ul>
 
+      <details class="section config">
+        <summary><i class="ti ti-settings" aria-hidden="true"></i> Personalizar</summary>
+        <div class="campo">
+          <label for="cfg-titulo">Título</label>
+          <input type="text" id="cfg-titulo" maxlength="40" autocomplete="off" />
+        </div>
+        <div class="campo">
+          <label for="cfg-subtitulo">Subtítulo (opcional)</label>
+          <input type="text" id="cfg-subtitulo" maxlength="80" autocomplete="off" />
+        </div>
+        <div class="campo">
+          <label for="cfg-diaria">Valor da diária (R$)</label>
+          <input type="number" id="cfg-diaria" min="0" step="0.01" inputmode="decimal" />
+          <small>Vale para todos os dias já marcados, inclusive os antigos: ao alterar o valor, o saldo muda.</small>
+        </div>
+        <div class="campo">
+          <span class="rotulo">Imagens</span>
+          <ul class="thumbs" id="config-imagens"></ul>
+          <input type="file" id="cfg-imagem" class="sr-only" accept="image/*" multiple />
+          <label class="btn-arquivo" for="cfg-imagem"><i class="ti ti-photo-plus" aria-hidden="true"></i> Adicionar imagens</label>
+          <small id="cfg-contador">0 de 5 imagens</small>
+          <small>As imagens ficam guardadas só neste navegador e são reduzidas automaticamente.</small>
+        </div>
+        <p class="cfg-msg" id="cfg-msg" role="status"></p>
+      </details>
+
       <div class="rodape">
         <button class="btn-zerar" id="btn-zerar"><i class="ti ti-refresh" aria-hidden="true"></i> Zerar tudo</button>
       </div>
     </main>
   </div>
 
-  <!-- Ordem importa: Model → View → Controller (?v=2 evita usar arquivo antigo do cache) -->
-  <script src="FinanceModel.js?v=2"></script>
-  <script src="FinanceView.js?v=2"></script>
-  <script src="FinanceController.js?v=2"></script>
+  <!-- Ordem importa: Model → View → Controller (?v=3 evita usar arquivo antigo do cache) -->
+  <script src="FinanceModel.js?v=3"></script>
+  <script src="FinanceView.js?v=3"></script>
+  <script src="FinanceController.js?v=3"></script>
 </body>
 </html>

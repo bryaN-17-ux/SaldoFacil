@@ -25,6 +25,103 @@ const FinanceView = {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   },
 
+  // ---------- Cabeçalho e personalização ----------
+
+  // Título e subtítulo da página (textContent: nada do que for digitado vira HTML)
+  renderCabecalho(config) {
+    document.getElementById('titulo-texto').textContent = config.titulo;
+    document.title = config.titulo;
+    const sub = document.getElementById('subtitulo');
+    sub.textContent = config.subtitulo;
+    sub.hidden = config.subtitulo === '';
+  },
+
+  // Preenche os campos do painel "Personalizar" (só ao abrir a página, para não atrapalhar quem está digitando)
+  preencherConfig(config) {
+    document.getElementById('cfg-titulo').value = config.titulo;
+    document.getElementById('cfg-subtitulo').value = config.subtitulo;
+    document.getElementById('cfg-diaria').value = config.diaria;
+  },
+
+  // Mostra as imagens na página e as miniaturas (com botão de remover) no painel
+  renderImagens(imagens, max, onRemover) {
+    const galeria = document.getElementById('galeria');
+    galeria.innerHTML = '';
+    galeria.hidden = imagens.length === 0;
+    imagens.forEach((src, i) => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = `Imagem ${i + 1}`;
+      galeria.appendChild(img);
+    });
+
+    const lista = document.getElementById('config-imagens');
+    lista.innerHTML = '';
+    imagens.forEach((src, i) => {
+      const li = document.createElement('li');
+      li.className = 'thumb';
+
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = `Imagem ${i + 1}`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'thumb-remover';
+      btn.dataset.index = i;
+      btn.setAttribute('aria-label', `Remover imagem ${i + 1}`);
+      btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+      li.append(img, btn);
+      lista.appendChild(li);
+    });
+    lista.onclick = (e) => {
+      const btn = e.target.closest('.thumb-remover');
+      if (btn) onRemover(Number(btn.dataset.index));
+    };
+
+    document.getElementById('cfg-contador').textContent = `${imagens.length} de ${max} imagens`;
+  },
+
+  // Aviso no painel (erro = true deixa o texto vermelho)
+  mostrarMensagemConfig(texto, erro = false) {
+    const el = document.getElementById('cfg-msg');
+    el.textContent = texto;
+    el.classList.toggle('erro', erro);
+  },
+
+  // Lê uma imagem escolhida pela pessoa e devolve um texto (data URL em JPEG) já reduzido,
+  // para ocupar pouco espaço no navegador. Falha (reject) se o arquivo não for uma imagem que o navegador abra.
+  lerImagem(arquivo, maxLado = 480, qualidade = 0.82) {
+    return new Promise((resolve, reject) => {
+      if (!arquivo || !String(arquivo.type).startsWith('image/')) {
+        reject(new Error('não é imagem'));
+        return;
+      }
+      const url = URL.createObjectURL(arquivo);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const escala = Math.min(1, maxLado / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * escala));
+        const h = Math.max(1, Math.round(img.height * escala));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';          // fundo branco para imagens com transparência
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', qualidade));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('imagem inválida'));
+      };
+      img.src = url;
+    });
+  },
+
   // ---------- Saldo e contadores ----------
 
   renderSaldo(saldo) {
@@ -34,7 +131,7 @@ const FinanceView = {
   },
 
   // Contador total de dias trabalhados (selo grande + linha abaixo do saldo)
-  renderDiasInfo(dias, diaria = 50) {
+  renderDiasInfo(dias, diaria) {
     document.getElementById('dias-total').textContent = dias;
     document.getElementById('dias-info').textContent =
       dias + (dias === 1 ? ' dia trabalhado' : ' dias trabalhados') + ' · ' + this.fmt(diaria) + '/dia';
