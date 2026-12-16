@@ -16,6 +16,14 @@ const FinanceController = {
     document.getElementById('btn-saida').addEventListener('click', () => this.registrar('saida'));
     document.getElementById('btn-zerar').addEventListener('click', () => this.zerarTudo());
 
+    // Parcelas: botão "Adicionar" e tecla Enter nos três campos
+    document.getElementById('btn-add-parcela').addEventListener('click', () => this.adicionarParcela());
+    ['parcela-nome', 'parcela-valor', 'parcela-total'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') this.adicionarParcela();
+      });
+    });
+
     // Painel "Personalizar"
     document.getElementById('cfg-titulo').addEventListener('input', (e) => this.salvarConfig({ titulo: e.target.value }));
     document.getElementById('cfg-subtitulo').addEventListener('input', (e) => this.salvarConfig({ subtitulo: e.target.value }));
@@ -40,7 +48,67 @@ const FinanceController = {
       FinanceModel.diasNoMes(this.ano, this.mes),
       (iso) => this.alternarDia(iso)
     );
+    FinanceView.renderParcelas(
+      FinanceModel.getParcelamentosInfo(),
+      FinanceModel.calcParcelasRestantes(),
+      {
+        pagar: (id) => this.pagarParcela(id),
+        desfazer: (id) => this.desfazerPagamento(id),
+        excluir: (id) => this.excluirParcelamento(id)
+      }
+    );
     FinanceView.renderHistorico(FinanceModel.getTransacoes(), (i) => this.remover(i));
+  },
+
+  // ---------- Parcelas ----------
+
+  // Lê o formulário, confere os dados e cadastra o parcelamento
+  adicionarParcela() {
+    const { nome, valor, totalTexto } = FinanceView.getNovaParcela();
+
+    if (!Number.isFinite(valor) || valor <= 0) {
+      FinanceView.mostrarMensagemParcela('Informe o valor da parcela.', true);
+      FinanceView.focar('parcela-valor');
+      return;
+    }
+
+    // Número de parcelas é opcional: em branco = sem limite
+    let total = null;
+    if (totalTexto !== '') {
+      total = Number(totalTexto);
+      if (!Number.isInteger(total) || total < 1 || total > MAX_PARCELAS) {
+        FinanceView.mostrarMensagemParcela(`O número de parcelas deve ser um inteiro de 1 a ${MAX_PARCELAS} (ou deixe em branco).`, true);
+        FinanceView.focar('parcela-total');
+        return;
+      }
+    }
+
+    const id = FinanceModel.adicionarParcelamento(nome, Math.round(valor * 100) / 100, total);
+    if (!id) {
+      FinanceView.mostrarMensagemParcela('Não foi possível cadastrar essa parcela.', true);
+      return;
+    }
+    FinanceView.limparNovaParcela();
+    FinanceView.mostrarMensagemParcela('');
+    this.render();
+  },
+
+  // Pagar a próxima parcela: vira uma saída no histórico e desconta do saldo
+  pagarParcela(id) {
+    FinanceModel.pagarParcela(id);
+    this.render();
+  },
+
+  desfazerPagamento(id) {
+    if (!confirm('Desfazer o último pagamento desta parcela? O valor volta ao saldo.')) return;
+    FinanceModel.desfazerPagamento(id);
+    this.render();
+  },
+
+  excluirParcelamento(id) {
+    if (!confirm('Excluir esta parcela da lista? Os pagamentos já feitos continuam no histórico.')) return;
+    FinanceModel.excluirParcelamento(id);
+    this.render();
   },
 
   // ---------- Personalização ----------
@@ -150,7 +218,7 @@ const FinanceController = {
   },
 
   zerarTudo() {
-    if (!confirm('Tem certeza que quer zerar tudo? Isso apaga todos os dias trabalhados (incluindo os marcados no calendário) e todo o histórico. Sua personalização (título, diária e imagens) é mantida.')) return;
+    if (!confirm('Tem certeza que quer zerar tudo? Isso apaga todos os dias trabalhados (incluindo os marcados no calendário), todo o histórico e as parcelas cadastradas. Sua personalização (título, diária e imagens) é mantida.')) return;
     FinanceModel.zerarTudo();
     this.render();
   }

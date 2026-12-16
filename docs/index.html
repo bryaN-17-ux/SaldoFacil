@@ -8,8 +8,8 @@
   <title>Controle Financeiro</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
-  <!-- ?v=4 força o navegador a baixar a versão nova (troque o número quando mudar os arquivos) -->
-  <link rel="stylesheet" href="style.css?v=4" />
+  <!-- ?v=5 força o navegador a baixar a versão nova (troque o número quando mudar os arquivos) -->
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div class="layout">
@@ -70,6 +70,28 @@
         </div>
       </section>
 
+      <section class="section parcelas" aria-label="Parcelas">
+        <div class="section-title">
+          <i class="ti ti-receipt" aria-hidden="true"></i> Parcelas
+          <span class="parcelas-resumo" id="parcelas-resumo"></span>
+        </div>
+        <ul class="parcela-list" id="parcelas-lista"></ul>
+        <div class="parcela-form">
+          <div class="input-row">
+            <label class="sr-only" for="parcela-nome">Nome da parcela</label>
+            <input type="text" id="parcela-nome" placeholder="Nome (ex: empréstimo, celular...)" maxlength="40" autocomplete="off" />
+          </div>
+          <div class="input-row">
+            <label class="sr-only" for="parcela-valor">Valor de cada parcela em reais</label>
+            <input type="number" id="parcela-valor" placeholder="Valor da parcela (R$)" min="0" step="0.01" inputmode="decimal" />
+            <label class="sr-only" for="parcela-total">Número de parcelas (opcional)</label>
+            <input type="number" id="parcela-total" placeholder="Nº de parcelas (opcional)" min="1" max="600" step="1" inputmode="numeric" />
+            <button class="btn-acao btn-add-parcela" id="btn-add-parcela" type="button"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar</button>
+          </div>
+          <p class="aviso" id="parcela-msg" role="status"></p>
+        </div>
+      </section>
+
       <div class="historico-title"><i class="ti ti-list" aria-hidden="true"></i> Histórico</div>
       <ul class="historico-list" id="historico"></ul>
 
@@ -96,7 +118,7 @@
           <small id="cfg-contador">0 de 5 imagens</small>
           <small>As imagens ficam guardadas só neste navegador e são reduzidas automaticamente.</small>
         </div>
-        <p class="cfg-msg" id="cfg-msg" role="status"></p>
+        <p class="aviso" id="cfg-msg" role="status"></p>
       </details>
 
       <div class="rodape">
@@ -105,9 +127,9 @@
     </main>
   </div>
 
-  <!-- Ordem importa: Model → View → Controller (?v=3 evita usar arquivo antigo do cache) -->
-  <script src="FinanceModel.js?v=3"></script>
-  <script src="FinanceView.js?v=3"></script>
-  <script src="FinanceController.js?v=3"></script>
+  <!-- Ordem importa: Model → View → Controller (?v=4 evita usar arquivo antigo do cache) -->
+  <script src="FinanceModel.js?v=4"></script>
+  <script src="FinanceView.js?v=4"></script>
+  <script src="FinanceController.js?v=4"></script>
 </body>
 </html>

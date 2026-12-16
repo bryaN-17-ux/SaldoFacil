@@ -4,10 +4,12 @@
 
 const STORAGE_KEY = 'pai_controle'; // mesma chave de sempre: os dados antigos continuam valendo
 const MAX_IMAGENS = 5;              // limite de imagens da galeria
+const MAX_PARCELAS = 600;           // limite de parcelas de um mesmo parcelamento
 
 const pad = n => String(n).padStart(2, '0');
 const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;                               // AAAA-MM-DD
 const IMAGEM_VALIDA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const ID_VALIDO = /^[a-z0-9]{1,40}$/i;
 
 // Personalização: tudo o que cada pessoa pode ajustar no site
 function configPadrao() {
@@ -20,7 +22,7 @@ function configPadrao() {
 }
 
 function estadoPadrao() {
-  return { diasAntigos: 0, datas: [], transacoes: [], config: configPadrao() };
+  return { diasAntigos: 0, datas: [], transacoes: [], parcelamentos: [], config: configPadrao() };
 }
 
 // Texto limpo: se não for texto, devolve o valor padrão; senão tira espaços das pontas e corta no tamanho máximo
@@ -33,6 +35,37 @@ function limparTexto(valor, padrao, max) {
 function limparDiaria(valor, padrao) {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > 1000000) return padrao;
   return Math.round(valor * 100) / 100;
+}
+
+// Identificador único para cada parcelamento
+function novoId() {
+  return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// Data e hora de agora, no formato usado no histórico (ex.: 16/12/2026 14:30)
+function dataHoraAgora() {
+  const agora = new Date();
+  return agora.toLocaleDateString('pt-BR') + ' ' +
+    agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Confere e arruma um parcelamento. Devolve null se estiver inválido.
+//   total = número de parcelas (null = sem limite); pagas = números das parcelas já pagas
+function limparParcelamento(p) {
+  if (!p || typeof p !== 'object') return null;
+  if (typeof p.id !== 'string' || !ID_VALIDO.test(p.id)) return null;
+  if (typeof p.valor !== 'number' || !Number.isFinite(p.valor) || p.valor <= 0 || p.valor > 1000000000) return null;
+  const total = (Number.isInteger(p.total) && p.total >= 1 && p.total <= MAX_PARCELAS) ? p.total : null;
+  const pagas = Array.isArray(p.pagas)
+    ? [...new Set(p.pagas.filter(n => Number.isInteger(n) && n >= 1 && (total === null || n <= total)))].sort((a, b) => a - b)
+    : [];
+  return {
+    id: p.id,
+    nome: limparTexto(p.nome, 'Parcela', 40) || 'Parcela',
+    valor: Math.round(p.valor * 100) / 100,
+    total,
+    pagas
+  };
 }
 
 // Lê o localStorage com segurança: se estiver vazio, corrompido ou bloqueado, começa do zero
@@ -55,6 +88,12 @@ function carregarEstado() {
       ? s.transacoes.filter(t => t && (t.tipo === 'entrada' || t.tipo === 'saida') && Number.isFinite(t.valor))
       : [];
 
+    // Dados antigos não têm "parcelamentos": nesse caso começa sem nenhum
+    const parcelamentos = Array.isArray(s.parcelamentos)
+      ? s.parcelamentos.map(limparParcelamento).filter(Boolean)
+          .filter((p, i, todos) => todos.findIndex(q => q.id === p.id) === i)
+      : [];
+
     // Dados antigos não têm "config": nesse caso entram os valores padrão
     // (a diária continua R$ 50, então o saldo de quem já usava não muda).
     const padrao = configPadrao();
@@ -68,7 +107,7 @@ function carregarEstado() {
         : []
     };
 
-    return { diasAntigos: antigos > 0 ? antigos : 0, datas, transacoes, config };
+    return { diasAntigos: antigos > 0 ? antigos : 0, datas, transacoes, parcelamentos, config };
   } catch (e) {
     return estadoPadrao();
   }
@@ -170,25 +209,112 @@ const FinanceModel = {
   // ---------- Movimentações ----------
 
   adicionarTransacao(tipo, valor, desc) {
-    const agora = new Date();
-    const data = agora.toLocaleDateString('pt-BR') + ' ' +
-      agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    this.state.transacoes.push({ tipo, valor, desc, data });
+    this.state.transacoes.push({ tipo, valor, desc, data: dataHoraAgora() });
     this.salvar();
   },
 
+  // Remove um lançamento. Se ele era o pagamento de uma parcela, essa parcela volta a ficar pendente.
   removerTransacao(index) {
+    const t = this.state.transacoes[index];
     this.state.transacoes.splice(index, 1);
+    if (t && t.parcelaId) {
+      const p = this.state.parcelamentos.find(x => x.id === t.parcelaId);
+      if (p) p.pagas = p.pagas.filter(n => n !== t.parcelaNum);
+    }
     this.salvar();
   },
 
   getTransacoes() { return this.state.transacoes; },
 
-  // Apaga dias e movimentações, mas mantém a personalização (título, diária e imagens)
+  // Apaga dias, movimentações e parcelas, mas mantém a personalização (título, diária e imagens)
   zerarTudo() {
     const config = this.state.config;
     this.state = estadoPadrao();
     this.state.config = config;
+    this.salvar();
+  },
+
+  // ---------- Parcelas ----------
+
+  getParcelamentos() { return this.state.parcelamentos; },
+
+  // Próxima parcela a pagar: o menor número ainda não pago (null se todas já foram pagas)
+  proximaParcela(p) {
+    let n = 1;
+    while (p.pagas.includes(n)) n++;
+    if (p.total !== null && n > p.total) return null;
+    return n;
+  },
+
+  // Dados prontos para a tela, um item por parcelamento
+  getParcelamentosInfo() {
+    return this.state.parcelamentos.map(p => {
+      const proxima = this.proximaParcela(p);
+      const restantes = p.total === null ? null : Math.max(0, p.total - p.pagas.length);
+      return {
+        id: p.id,
+        nome: p.nome,
+        valor: p.valor,
+        total: p.total,                 // null = sem limite de parcelas
+        pagas: p.pagas.length,
+        proxima,                        // número da próxima parcela (null = quitado)
+        restantes,                      // quantas faltam (null = sem limite)
+        restanteValor: restantes === null ? null : Math.round(restantes * p.valor * 100) / 100,
+        quitado: proxima === null
+      };
+    });
+  },
+
+  // Quanto ainda falta pagar, somando só os parcelamentos que têm número de parcelas definido
+  calcParcelasRestantes() {
+    const soma = this.getParcelamentosInfo().reduce((s, p) => s + (p.restanteValor || 0), 0);
+    return Math.round(soma * 100) / 100;
+  },
+
+  // Cadastra um parcelamento. total = número de parcelas (null = sem limite). Retorna o id ou null se inválido.
+  adicionarParcelamento(nome, valor, total) {
+    const p = limparParcelamento({ id: novoId(), nome, valor, total, pagas: [] });
+    if (!p) return null;
+    this.state.parcelamentos.push(p);
+    this.salvar();
+    return p.id;
+  },
+
+  // Paga a próxima parcela: cria uma saída no histórico (que desconta do saldo) e marca a parcela como paga.
+  // Retorna o número da parcela paga, ou null se não existe ou já está quitado.
+  pagarParcela(id) {
+    const p = this.state.parcelamentos.find(x => x.id === id);
+    if (!p) return null;
+    const n = this.proximaParcela(p);
+    if (n === null) return null;
+    this.state.transacoes.push({
+      tipo: 'saida',
+      valor: p.valor,
+      desc: `${p.nome} — parcela ${n}${p.total === null ? '' : '/' + p.total}`,
+      data: dataHoraAgora(),
+      parcelaId: p.id,
+      parcelaNum: n
+    });
+    p.pagas.push(n);
+    p.pagas.sort((a, b) => a - b);
+    this.salvar();
+    return n;
+  },
+
+  // Desfaz o pagamento mais recente de um parcelamento (o valor volta ao saldo)
+  desfazerPagamento(id) {
+    for (let i = this.state.transacoes.length - 1; i >= 0; i--) {
+      if (this.state.transacoes[i].parcelaId === id) {
+        this.removerTransacao(i);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // Exclui o parcelamento. Os pagamentos que já foram feitos continuam no histórico.
+  excluirParcelamento(id) {
+    this.state.parcelamentos = this.state.parcelamentos.filter(p => p.id !== id);
     this.salvar();
   },
 

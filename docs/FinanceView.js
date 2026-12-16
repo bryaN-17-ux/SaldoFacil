@@ -181,6 +181,82 @@ const FinanceView = {
       `${this.plural(diasNoMes, 'dia trabalhado', 'dias trabalhados')} neste mês · clique num dia para marcar ou desmarcar`;
   },
 
+  // ---------- Parcelas ----------
+
+  // infos vem do Model (getParcelamentosInfo); restante = quanto falta pagar no total;
+  // handlers = { pagar(id), desfazer(id), excluir(id) }
+  renderParcelas(infos, restante, handlers) {
+    const lista = document.getElementById('parcelas-lista');
+    document.getElementById('parcelas-resumo').textContent = restante > 0 ? 'Restante: ' + this.fmt(restante) : '';
+
+    lista.onclick = (e) => {
+      const btn = e.target.closest('button[data-acao]');
+      if (!btn) return;
+      const acao = handlers[btn.dataset.acao];
+      if (acao) acao(btn.dataset.id);
+    };
+
+    if (infos.length === 0) {
+      lista.innerHTML = '<li class="vazio">Nenhuma parcela cadastrada ainda.</li>';
+      return;
+    }
+
+    lista.innerHTML = infos.map(p => {
+      const nome = this.esc(p.nome);
+      const limitado = p.total !== null;
+      const andamento = limitado
+        ? `${p.pagas} de ${p.total} pagas · ${p.quitado ? 'quitado' : 'restam ' + this.fmt(p.restanteValor)}`
+        : `${this.plural(p.pagas, 'parcela paga', 'parcelas pagas')} · sem limite de parcelas`;
+      const percentual = limitado ? Math.min(100, Math.round(p.pagas / p.total * 100)) : 0;
+      const barra = limitado
+        ? `<div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentual}" aria-label="${p.pagas} de ${p.total} parcelas pagas"><span style="width:${percentual}%"></span></div>`
+        : '';
+      const pagar = p.quitado
+        ? '<span class="quitado"><i class="ti ti-circle-check" aria-hidden="true"></i> Quitado</span>'
+        : `<button type="button" class="btn-pagar" data-acao="pagar" data-id="${p.id}"><i class="ti ti-check" aria-hidden="true"></i> Pagar parcela ${p.proxima}</button>`;
+      const desfazer = p.pagas > 0
+        ? `<button type="button" class="btn-mini" data-acao="desfazer" data-id="${p.id}" aria-label="Desfazer o último pagamento de ${nome}"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Desfazer último</button>`
+        : '';
+      const excluir = `<button type="button" class="btn-mini btn-mini-perigo" data-acao="excluir" data-id="${p.id}" aria-label="Excluir ${nome}"><i class="ti ti-trash" aria-hidden="true"></i> Excluir</button>`;
+
+      return `<li class="parcela-item">
+        <div class="parcela-topo">
+          <span class="parcela-nome">${nome}</span>
+          <span class="parcela-valor">${this.fmt(p.valor)} por parcela</span>
+        </div>
+        ${barra}
+        <div class="parcela-info">${andamento}</div>
+        <div class="parcela-acoes">${pagar}${desfazer}${excluir}</div>
+      </li>`;
+    }).join('');
+  },
+
+  // Campos do formulário "nova parcela"
+  getNovaParcela() {
+    return {
+      nome: document.getElementById('parcela-nome').value.trim(),
+      valor: parseFloat(document.getElementById('parcela-valor').value),
+      totalTexto: document.getElementById('parcela-total').value.trim()
+    };
+  },
+
+  limparNovaParcela() {
+    document.getElementById('parcela-nome').value = '';
+    document.getElementById('parcela-valor').value = '';
+    document.getElementById('parcela-total').value = '';
+  },
+
+  focar(id) {
+    document.getElementById(id).focus();
+  },
+
+  // Aviso embaixo do formulário de parcelas (erro = true deixa o texto vermelho)
+  mostrarMensagemParcela(texto, erro = false) {
+    const el = document.getElementById('parcela-msg');
+    el.textContent = texto;
+    el.classList.toggle('erro', erro);
+  },
+
   // ---------- Histórico ----------
 
   renderHistorico(transacoes, onRemover) {

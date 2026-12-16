@@ -154,6 +154,35 @@ input:focus { outline: 2px solid var(--ciano); border-color: transparent; }
 .btn-remover:hover { color: var(--vermelho); }
 .vazio { text-align: center; padding: 1rem; font-size: 13px; color: var(--mudo); background: var(--vidro); border-radius: 12px; }
 
+/* ---------- Parcelas ---------- */
+.parcelas-resumo { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--laranja); }
+.parcela-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.parcela-item { padding: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--borda); border-radius: 12px; }
+.parcela-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.parcela-nome { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.parcela-valor { font-size: 12px; color: var(--mudo); }
+.barra { height: 6px; margin: 10px 0 0; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; }
+.barra span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--laranja), var(--verde)); }
+.parcela-info { font-size: 12px; color: var(--mudo); margin: 8px 0 10px; }
+.parcela-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn-pagar {
+  padding: 8px 12px; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; font-family: inherit;
+  background: var(--verde); color: #10121a; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  transition: filter .15s, transform .1s;
+}
+.btn-pagar:hover { filter: brightness(1.12); }
+.btn-pagar:active { transform: scale(.97); }
+.btn-mini {
+  padding: 7px 10px; font-size: 12px; font-family: inherit; color: var(--mudo); background: rgba(255,255,255,.06);
+  border: 1px solid var(--borda); border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+}
+.btn-mini:hover { color: var(--texto); background: rgba(255,255,255,.14); }
+.btn-mini-perigo:hover { color: var(--vermelho); border-color: var(--vermelho); }
+.quitado { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--verde); }
+.parcela-form .input-row { flex-wrap: wrap; }
+.parcela-form input { flex: 1 1 130px; }
+.btn-add-parcela { background: var(--ciano); }
+
 /* ---------- Personalizar ---------- */
 .config { margin-top: 1.5rem; margin-bottom: 0; }
 .config summary {
@@ -191,8 +220,8 @@ input:focus { outline: 2px solid var(--ciano); border-color: transparent; }
 .campo label.btn-arquivo:hover { background: rgba(255,255,255,.18); }
 #cfg-imagem:focus-visible + .btn-arquivo { outline: 2px solid var(--ciano); outline-offset: 2px; }
 
-.cfg-msg { min-height: 1.2em; font-size: 12px; color: var(--verde); }
-.cfg-msg.erro { color: var(--vermelho); }
+.aviso { min-height: 1.2em; font-size: 12px; color: var(--verde); }
+.aviso.erro { color: var(--vermelho); }
 
 .rodape { margin-top: 1.5rem; text-align: center; }
 .btn-zerar {
