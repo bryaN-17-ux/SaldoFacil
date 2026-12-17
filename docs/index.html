@@ -8,18 +8,22 @@
   <title>Controle Financeiro</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
-  <!-- ?v=5 força o navegador a baixar a versão nova (troque o número quando mudar os arquivos) -->
-  <link rel="stylesheet" href="style.css?v=5" />
+  <!-- ?v=6 força o navegador a baixar a versão nova (troque o número quando mudar os arquivos) -->
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div class="layout">
-    <main class="container">
+
+    <!-- Topo: título, subtítulo e imagens (ocupa a largura toda) -->
+    <header class="topo">
       <h1><i class="ti ti-currency-real" aria-hidden="true"></i> <span id="titulo-texto">Controle Financeiro</span></h1>
       <p class="subtitulo" id="subtitulo">Controle de diárias, entradas e saídas.</p>
       <noscript><p class="subtitulo">Ative o JavaScript do navegador para usar o controle.</p></noscript>
-
       <div class="galeria" id="galeria" hidden></div>
+    </header>
 
+    <!-- Coluna do meio: o dia a dia -->
+    <main class="col-main">
       <div class="saldo-card">
         <div>
           <div class="saldo-label"><i class="ti ti-wallet" aria-hidden="true"></i> Saldo atual</div>
@@ -69,31 +73,47 @@
           <button class="btn-acao btn-saida" id="btn-saida"><i class="ti ti-minus" aria-hidden="true"></i> Saída</button>
         </div>
       </section>
+    </main>
 
+    <!-- Coluna da esquerda: funções (hoje só as parcelas; as próximas funções entram aqui) -->
+    <aside class="col-esq" aria-label="Funções">
       <section class="section parcelas" aria-label="Parcelas">
         <div class="section-title">
           <i class="ti ti-receipt" aria-hidden="true"></i> Parcelas
           <span class="parcelas-resumo" id="parcelas-resumo"></span>
         </div>
+
+        <div class="bloco-rotulo">Suas parcelas</div>
         <ul class="parcela-list" id="parcelas-lista"></ul>
-        <div class="parcela-form">
-          <div class="input-row">
-            <label class="sr-only" for="parcela-nome">Nome da parcela</label>
-            <input type="text" id="parcela-nome" placeholder="Nome (ex: empréstimo, celular...)" maxlength="40" autocomplete="off" />
+
+        <div class="nova-parcela">
+          <div class="nova-parcela-titulo"><i class="ti ti-plus" aria-hidden="true"></i> Cadastrar nova parcela</div>
+          <div class="campo">
+            <label for="parcela-nome">Nome</label>
+            <input type="text" id="parcela-nome" placeholder="ex: empréstimo, celular..." maxlength="40" autocomplete="off" />
           </div>
-          <div class="input-row">
-            <label class="sr-only" for="parcela-valor">Valor de cada parcela em reais</label>
-            <input type="number" id="parcela-valor" placeholder="Valor da parcela (R$)" min="0" step="0.01" inputmode="decimal" />
-            <label class="sr-only" for="parcela-total">Número de parcelas (opcional)</label>
-            <input type="number" id="parcela-total" placeholder="Nº de parcelas (opcional)" min="1" max="600" step="1" inputmode="numeric" />
-            <button class="btn-acao btn-add-parcela" id="btn-add-parcela" type="button"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar</button>
+          <div class="campos-2">
+            <div class="campo">
+              <label for="parcela-valor">Valor de cada parcela (R$)</label>
+              <input type="number" id="parcela-valor" placeholder="0,00" min="0" step="0.01" inputmode="decimal" />
+            </div>
+            <div class="campo">
+              <label for="parcela-total">Nº de parcelas (opcional)</label>
+              <input type="number" id="parcela-total" placeholder="em branco = sem limite" min="1" max="600" step="1" inputmode="numeric" />
+            </div>
           </div>
+          <button class="btn-acao btn-add-parcela" id="btn-add-parcela" type="button"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar parcela</button>
           <p class="aviso" id="parcela-msg" role="status"></p>
         </div>
       </section>
+    </aside>
 
-      <div class="historico-title"><i class="ti ti-list" aria-hidden="true"></i> Histórico</div>
-      <ul class="historico-list" id="historico"></ul>
+    <!-- Coluna da direita: histórico e ajustes -->
+    <aside class="col-dir" aria-label="Histórico e ajustes">
+      <section class="section historico" aria-label="Histórico">
+        <div class="section-title"><i class="ti ti-list" aria-hidden="true"></i> Histórico</div>
+        <ul class="historico-list" id="historico"></ul>
+      </section>
 
       <details class="section config">
         <summary><i class="ti ti-settings" aria-hidden="true"></i> Personalizar</summary>
@@ -124,7 +144,8 @@
       <div class="rodape">
         <button class="btn-zerar" id="btn-zerar"><i class="ti ti-refresh" aria-hidden="true"></i> Zerar tudo</button>
       </div>
-    </main>
+    </aside>
+
   </div>
 
   <!-- Ordem importa: Model → View → Controller (?v=4 evita usar arquivo antigo do cache) -->
